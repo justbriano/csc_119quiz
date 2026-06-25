@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LCU CSC 119 Quiz</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @keyframes fadeInSlide {
+            from { opacity: 0; transform: translateX(16px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .animate-fade-in-slide {
+            animation: fadeInSlide 0.3s ease-out forwards;
+        }
+        /* Prevents layout shift when updating icons */
+        .lucide { width: 1.25rem; height: 1.25rem; }
+        .lucide-lg { width: 1.5rem; height: 1.5rem; }
+        .lucide-xl { width: 5rem; height: 5rem; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased">
+
+    <div id="app" class="min-h-screen flex items-center justify-center p-4">
+        
+        <!-- INTRO SCREEN -->
+        <div id="intro-screen" class="max-w-lg w-full bg-white rounded-2xl shadow-xl overflow-hidden p-8 sm:p-10 text-center">
+            <div class="w-20 h-20 bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                <i data-lucide="terminal" class="w-10 h-10"></i>
+            </div>
+            <h1 class="text-3xl font-black text-slate-800 mb-6">LCU CSC 119 Quiz</h1>
+            
+            <div class="bg-blue-50 text-slate-700 rounded-xl p-6 mb-8 text-left shadow-sm border border-blue-100 leading-relaxed text-lg">
+                <p class="mb-6">
+                    Here are a bunch of 60 questions carefully crafted from the tutorial questions document, and a few questions from general knowledge, I think.
+                </p>
+                <p class="font-bold text-blue-800">
+                    All the best,<br/>Brian
+                </p>
+            </div>
+
+            <button onclick="startQuiz()" class="w-full flex items-center justify-center gap-3 bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-6 rounded-xl transition-all shadow-md hover:shadow-lg hover:-translate-y-0.5">
+                Start Quiz
+                <i data-lucide="play" class="w-5 h-5 fill-current"></i>
+            </button>
+        </div>
+
+        <!-- QUIZ SCREEN -->
+        <div id="quiz-screen" class="hidden max-w-2xl w-full py-4">
+            <!-- Header -->
+            <header class="mb-8 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="bg-blue-600 p-2 rounded-lg">
+                        <i data-lucide="book-open" class="text-white lucide-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-slate-800">LCU CSC 119 Prep</h1>
+                        <p class="text-sm text-slate-500">Score: <span id="score-display">0</span></p>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Question</span>
+                    <div class="text-lg font-black text-blue-600" id="current-question-num">1 <span class="text-slate-400 font-medium text-sm">/ 60</span></div>
+                </div>
+            </header>
+
+            <!-- Progress Bar -->
+            <div class="w-full bg-slate-200 h-2 rounded-full mb-8 overflow-hidden">
+                <div id="progress-bar" class="bg-blue-600 h-full transition-all duration-500 ease-out" style="width: 0%;"></div>
+            </div>
+
+            <!-- Question Card -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden mb-6">
+                <div class="p-6 sm:p-8">
+                    <h2 id="question-text" class="text-xl sm:text-2xl font-bold text-slate-800 mb-4 leading-tight">
+                        Question text goes here
+                    </h2>
+                    
+                    <div id="code-container" class="hidden bg-slate-900 rounded-xl p-4 mb-6 overflow-x-auto">
+                        <pre class="text-green-400 font-mono text-sm sm:text-base leading-relaxed"><code id="code-block"></code></pre>
+                    </div>
+
+                    <div id="options-container" class="space-y-3">
+                        <!-- Options injected by JS -->
+                    </div>
+                </div>
+                
+                <!-- Explanation Area -->
+                <div id="explanation-container" class="hidden p-6 border-t">
+                    <div class="flex items-start gap-3">
+                        <div id="expl-icon" class="mt-1"></div>
+                        <div>
+                            <h4 id="expl-title" class="font-bold mb-1"></h4>
+                            <p id="expl-text" class="text-slate-700 leading-relaxed"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Button -->
+            <div id="next-btn-container" class="flex justify-end min-h-[50px]">
+                <!-- Next button injected by JS -->
+            </div>
+        </div>
+
+        <!-- RESULTS SCREEN -->
+        <div id="result-screen" class="hidden max-w-md w-full bg-white rounded-2xl shadow-xl overflow-hidden p-8 text-center">
+            <div id="result-award-icon"></div>
+            <h2 class="text-3xl font-bold text-gray-800 mb-2">Quiz Complete!</h2>
+            <p class="text-gray-600 mb-6">CSC 119 Python Revision</p>
+            
+            <div class="bg-slate-100 rounded-xl p-6 mb-8">
+                <div id="result-score-text" class="text-5xl font-black text-blue-600 mb-2">0 / 60</div>
+                <div id="result-percentage" class="text-lg text-slate-600 font-medium mb-2">Score: 0%</div>
+                <p id="result-feedback" class="text-slate-700 text-sm mt-4"></p>
+            </div>
+            
+            <button onclick="resetQuiz()" class="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-xl transition-colors shadow-sm">
+                <i data-lucide="refresh-ccw" class="w-5 h-5"></i>
+                Back to Start
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        const quizData = [
+            {
+                question: "What is the correct syntax for list slicing?",
+                code: null,
+                options: ["list(1:3)", "list[1,3]", "list[1:3]", "list(1,3)", "list{1:3}"],
+                correctAnswer: 2,
+                explanation: "In Python, square brackets '[]' are used to access or slice list items, and the colon ':' separates the start and stop indices."
+            },
+            {
+                question: "What is the type of the result of 5/2 in Python 3?",
+                code: null,
+                options: ["int", "float", "string", "bool", "complex"],
+                correctAnswer: 1,
+                explanation: "In Python 3, the single forward slash '/' always performs 'true division' and returns a float, so 5/2 evaluates to 2.5."
+            },
+            {
+                question: "What does the append() method do to a list?",
+                code: null,
+                options: ["Remove item", "Add item to end", "Sort list", "Copy list", "Clear list"],
+                correctAnswer: 1,
+                explanation: "The append() method takes a single item and adds it to the very end of the list."
+            },
+            {
+                question: "What is the output of print(2 + 3 * 0)?",
+                code: null,
+                options: ["0", "2", "3", "5", "6"],
+                correctAnswer: 1,
+                explanation: "Python follows the standard mathematical order of operations (PEMDAS/BODMAS). Multiplication happens first (3 * 0 = 0), then addition (2 + 0 = 2)."
+            },
+            {
+                question: "Which of the following data types is immutable?",
+                code: null,
+                options: ["list", "set", "dict", "tuple", "array"],
+                correctAnswer: 3,
+                explanation: "Tuples are immutable, meaning their elements cannot be changed, added, or removed after the tuple is created. Lists, sets, and dictionaries are all mutable."
+            },
+            {
+                question: "What is the output of print(type(3+4j))?",
+                code: null,
+                options: ["int", "float", "complex", "string", "bool"],
+                correctAnswer: 2,
+                explanation: "In Python, numbers with a 'j' or 'J' suffix are imaginary numbers. Combining a real number and an imaginary number creates a 'complex' data type."
+            },
+            {
+                question: "What is the result of len(\"hello world\")?",
+                code: null,
+                options: ["10", "11", "12", "9", "8"],
+                correctAnswer: 1,
+                explanation: "The len() function counts every single character in the string, including spaces. 'hello' (5) + space (1) + 'world' (5) = 11."
+            },
+            {
+                question: "What is the output of print(4/2)?",
+                code: null,
+                options: ["2", "2.0", "4", "0", "Error"],
+                correctAnswer: 1,
+                explanation: "Even though 4 divides evenly by 2, Python 3's standard division operator '/' always returns a floating-point number (2.0)."
+            },
+            {
+                question: "What does range(3) produce?",
+                code: null,
+                options: ["[1, 2, 3]", "[0, 1, 2]", "[0, 1, 2, 3]", "[1, 2]", "[3]"],
+                correctAnswer: 1,
+                explanation: "The range(n) function generates a sequence of numbers starting from 0 up to, but not including, n. Therefore, range(3) produces 0, 1, 2."
+            },
+            {
+                question: "What is the output of print(min(3, 1, 2))?",
+                code: null,
+                options: ["3", "1", "2", "0", "Error"],
+                correctAnswer: 1,
+                explanation: "The min() function looks at all the provided arguments and returns the smallest one, which is 1."
+            },
+            {
+                question: "What is the output of the following code?",
+                code: "for i in range(3):\n    print(i)\n    if i == 1:\n        break",
+                options: ["0\n1\n2", "0\n1", "1\n2", "No output"],
+                correctAnswer: 1,
+                explanation: "The loop starts at 0, prints 0. Then it moves to 1, prints 1. Then the condition 'if i == 1' is met, and the 'break' statement terminates the loop completely."
+            },
+            {
+                question: "What is the output of the following code?",
+                code: "i = 0\nwhile i < 5:\n    i += 1\n    if i == 4:\n        break\nprint(i)",
+                options: ["3", "4", "5", "Infinite loop"],
+                correctAnswer: 1,
+                explanation: "The loop increments 'i' each time. When 'i' becomes 4, the 'if' condition is true and 'break' exits the loop. The print statement is outside the loop, so it prints the current value of i, which is 4."
+            },
+            {
+                question: "What is the output of the following code?",
+                code: "for i in range(1, 6):\n    if i % 2 == 0:\n        print(i, end=\" \")",
+                options: ["1 3 5", "2 4", "1 2 3 4 5", "0 2 4"],
+                correctAnswer: 1,
+                explanation: "range(1, 6) generates numbers 1 through 5. The condition 'i % 2 == 0' checks if a number is even. Only 2 and 4 are even, so they are printed on the same line."
+            },
+            {
+                question: "What is the output of the following code?",
+                code: "s = 0\nfor i in range(1, 4):\n    s += i\nprint(s)",
+                options: ["3", "6", "10", "4"],
+                correctAnswer: 1,
+                explanation: "range(1, 4) produces 1, 2, and 3. The loop adds these to 's'. 0+1=1, 1+2=3, 3+3=6. The final value printed is 6."
+            },
+            {
+                question: "What is the value of 's' after execution?",
+                code: "s = 1\nfor i in range(1, 4):\n    s *= i",
+                options: ["3", "4", "6", "24"],
+                correctAnswer: 2,
+                explanation: "This loop calculates a factorial. range(1, 4) produces 1, 2, 3. Operations: 1*1=1, 1*2=2, 2*3=6. The final value is 6."
+            },
+            {
+                question: "What is the output of the following code?",
+                code: "for i in range(1, 10, 3):\n    print(i, end=\" \")",
+                options: ["1 4 7", "1 3 6 9", "1 4 7 10", "0 3 6 9"],
+                correctAnswer: 0,
+                explanation: "range(start, stop, step) starts at 1 and increments by 3 each time, stopping before it reaches 10. The sequence is 1, 1+3=4, 4+3=7. The next would be 10, but it stops before the stop value."
+            },
+            {
+                question: "How many times will this loop run?",
+                code: "for i in range(5):\n    print(\"Hi\")",
+                options: ["4", "5", "6", "Infinite times"],
+                correctAnswer: 1,
+                explanation: "range(5) generates a sequence of 5 numbers (0, 1, 2, 3, 4). Since there are 5 items in the sequence, the loop runs exactly 5 times."
+            },
+            {
+                question: "What is a runtime error?",
+                code: null,
+                options: ["Syntax issue", "Error during execution", "Logical issue", "Typing issue", "Memory definition"],
+                correctAnswer: 1,
+                explanation: "A runtime error (or exception) occurs while the program is actively running, often due to illegal operations like dividing by zero or accessing a file that doesn't exist. Syntax errors happen *before* the code runs."
+            },
+            {
+                question: "What is Python's design philosophy primarily focused on?",
+                code: null,
+                options: ["Complexity", "Readability", "Speed only", "Hardware control", "Assembly code"],
+                correctAnswer: 1,
+                explanation: "Python's design philosophy heavily emphasizes code readability and simplicity. This is famously outlined in 'The Zen of Python' (which states 'Readability counts')."
+            },
+            {
+                question: "What does 'elif' mean in Python?",
+                code: null,
+                options: ["End if", "Else if", "Equal if", "Extended if", "Exit loop"],
+                correctAnswer: 1,
+                explanation: "'elif' is short for 'Else if'. It allows you to check multiple expressions for true conditions following an initial 'if' statement."
+            },
+            {
+                question: "What is a keyword in Python?",
+                code: null,
+                options: ["Variable name", "Reserved word", "Function name", "Module name", "Operator"],
+                correctAnswer: 1,
+                explanation: "A keyword is a reserved word that has special meaning to the Python compiler (like 'if', 'for', 'def', 'while'). They cannot be used as variable names."
+            },
+            {
+                question: "How do you define a function in Python?",
+                code: null,
+                options: ["function my_func():", "def my_func():", "create my_func():", "my_func():", "func my_func():"],
+                correctAnswer: 1,
+                explanation: "The 'def' keyword is used to start the definition of a function in Python, followed by the function name, parentheses, and a colon."
+            },
+            {
+                question: "How do you insert a single-line comment in Python?",
+                code: null,
+                options: ["// This is a comment", "/* This is a comment */", "<!-- This is a comment -->", "# This is a comment", "-- This is a comment"],
+                correctAnswer: 3,
+                explanation: "In Python, the hash symbol '#' is used to create single-line comments. Everything after the '#' on that line is ignored by the interpreter."
+            },
+            {
+                question: "Which operator is used for exponentiation (power) in Python?",
+                code: null,
+                options: ["^", "**", "//", "%", "exp()"],
+                correctAnswer: 1,
+                explanation: "The double asterisk '**' is the exponentiation operator. For example, 2 ** 3 equals 8. The '^' symbol is the bitwise XOR operator."
+            },
+            {
+                question: "What does the '//' operator do?",
+                code: null,
+                options: ["Returns the remainder", "Performs normal division", "Performs floor division", "Calculates a square root", "Comments out code"],
+                correctAnswer: 2,
+                explanation: "The '//' operator is for floor division (or integer division). It divides two numbers and rounds the result down to the nearest whole number."
+            },
+            {
+                question: "What is the boolean value of an empty string bool(\"\")?",
+                code: null,
+                options: ["True", "False", "None", "Error", "0"],
+                correctAnswer: 1,
+                explanation: "In Python, empty sequences (like \"\", [], ()) and zero are evaluated as False. Any non-empty string evaluates to True."
+            },
+            {
+                question: "Which method is used to remove whitespace from the beginning and end of a string?",
+                code: null,
+                options: ["strip()", "trim()", "replace()", "remove()", "clean()"],
+                correctAnswer: 0,
+                explanation: "The strip() method removes leading and trailing characters (spaces by default) from a string."
+            },
+            {
+                question: "How do you insert the value 'apple' at the 2nd index of a list?",
+                code: null,
+                options: ["list.add(2, 'apple')", "list.append('apple', 2)", "list.insert(2, 'apple')", "list[2] = 'apple'", "list.push(2, 'apple')"],
+                correctAnswer: 2,
+                explanation: "The insert() method takes two arguments: the index where you want to insert, and the element to insert."
+            },
+            {
+                question: "Which method safely retrieves a value from a dictionary, returning None if the key doesn't exist?",
+                code: null,
+                options: ["dict.fetch(key)", "dict.grab(key)", "dict[key]", "dict.get(key)", "dict.find(key)"],
+                correctAnswer: 3,
+                explanation: "dict.get(key) returns the value for the given key, but unlike dict[key], it won't throw a KeyError if the key is missing; it just returns None (or a specified default)."
+            },
+            {
+                question: "What is the output of the following tuple unpacking?",
+                code: "x, y, z = (10, 20, 30)\nprint(y)",
+                options: ["10", "20", "30", "(10, 20, 30)", "Error"],
+                correctAnswer: 1,
+                explanation: "Tuple unpacking assigns variables sequentially to the elements of the tuple. 'x' gets 10, 'y' gets 20, and 'z' gets 30."
+            },
+            {
+                question: "Which operator is used for the union of two sets?",
+                code: null,
+                options: ["&", "+", "|", "-", "^"],
+                correctAnswer: 2,
+                explanation: "The pipe symbol '|' is used for set union, combining elements from both sets without duplicates. You can also use the .union() method."
+            },
+            {
+                question: "What is the result of int(\"15\") + 5?",
+                code: null,
+                options: ["155", "Error", "\"155\"", "20", "20.0"],
+                correctAnswer: 3,
+                explanation: "The int() function converts the string \"15\" into the integer 15. Then 15 + 5 equals 20."
+            },
+            {
+                question: "What is the output of True and False?",
+                code: null,
+                options: ["True", "False", "None", "Error", "1"],
+                correctAnswer: 1,
+                explanation: "The 'and' operator requires both operands to be True to return True. Since one is False, it returns False."
+            },
+            {
+                question: "What does the 'not' operator do?",
+                code: null,
+                options: ["Adds a value", "Negates a boolean", "Throws an error", "Creates a loop", "Deletes a variable"],
+                correctAnswer: 1,
+                explanation: "The 'not' operator reverses the boolean value. 'not True' becomes False, and 'not False' becomes True."
+            },
+            {
+                question: "What is the output of 'a' in 'banana'?",
+                code: null,
+                options: ["True", "False", "None", "1", "3"],
+                correctAnswer: 0,
+                explanation: "The 'in' operator checks for membership. Since the character 'a' exists inside the string 'banana', it evaluates to True."
+            },
+            {
+                question: "Which operator is used to check if two variables point to the exact same object in memory?",
+                code: null,
+                options: ["==", "=", "in", "is", "same"],
+                correctAnswer: 3,
+                explanation: "The 'is' operator checks for identity (if they share the same memory address), whereas '==' checks for equality of value."
+            },
+            {
+                question: "How do you provide a default value to a function parameter?",
+                code: null,
+                options: ["def my_func(a default 5):", "def my_func(a=5):", "def my_func(a==5):", "def my_func(a: 5):", "def my_func([a=5]):"],
+                correctAnswer: 1,
+                explanation: "You use the assignment operator '=' in the function definition to set a default argument: def my_func(a=5):"
+            },
+            {
+                question: "What does the slicing operation my_list[::-1] do?",
+                code: null,
+                options: ["Gets the last element", "Reverses the list", "Removes the last element", "Sorts the list", "Throws an error"],
+                correctAnswer: 1,
+                explanation: "A step of -1 in a slice [start:stop:step] iterates through the sequence backwards, effectively reversing it."
+            },
+            {
+                question: "Which block of code allows you to handle errors safely without crashing the program?",
+                code: null,
+                options: ["if...else", "switch...case", "try...except", "do...while", "catch...throw"],
+                correctAnswer: 2,
+                explanation: "In Python, 'try' blocks allow you to test code for errors, and 'except' blocks let you handle the error."
+            },
+            {
+                question: "How do you open a file named 'data.txt' for reading in Python?",
+                code: null,
+                options: ["open('data.txt', 'w')", "read('data.txt')", "open('data.txt', 'r')", "file('data.txt', 'read')", "import('data.txt')"],
+                correctAnswer: 2,
+                explanation: "The open() function takes the filename and the mode. 'r' stands for read mode, which is also the default if left out."
+            },
+            {
+                question: "How do you open a file to write over its existing content?",
+                code: null,
+                options: ["open('data.txt', 'r')", "open('data.txt', 'a')", "open('data.txt', 'w')", "open('data.txt', 'x')", "open('data.txt', 'w+')"],
+                correctAnswer: 2,
+                explanation: "The 'w' mode opens a file for writing. If the file exists, it will truncate (overwrite) its contents. If it doesn't exist, it creates a new file."
+            },
+            {
+                question: "What does the escape character '\\n' represent in a string?",
+                code: null,
+                options: ["Tab", "Newline", "Null", "Backslash", "Space"],
+                correctAnswer: 1,
+                explanation: "The '\\n' character is used to indicate a line break or new line inside a string."
+            },
+            {
+                question: "What is the correct syntax for an f-string to print a variable 'name'?",
+                code: null,
+                options: ["print(f'{name}')", "print('f{name}')", "print(f[name])", "print(format(name))", "print(f'name')"],
+                correctAnswer: 0,
+                explanation: "F-strings (formatted string literals) use an 'f' before the quotation marks and curly braces '{}' to inject variables directly."
+            },
+            {
+                question: "What is the output of this list comprehension?",
+                code: "[x * 2 for x in [1, 2, 3]]",
+                options: ["[1, 2, 3]", "[2, 4, 6]", "[1, 4, 9]", "[x, x, x]", "Error"],
+                correctAnswer: 1,
+                explanation: "List comprehensions provide a concise way to create lists. This takes each element 'x' in [1, 2, 3], multiplies it by 2, and returns a new list: [2, 4, 6]."
+            },
+            {
+                question: "Which data type CANNOT be used as a key in a dictionary?",
+                code: null,
+                options: ["String", "Integer", "Tuple", "List", "Float"],
+                correctAnswer: 3,
+                explanation: "Dictionary keys must be immutable types. Since lists are mutable (they can be changed), they cannot be used as dictionary keys."
+            },
+            {
+                question: "What does the 'pass' statement do in Python?",
+                code: null,
+                options: ["Exits the program", "Skips an iteration", "Does absolutely nothing", "Throws an error", "Returns True"],
+                correctAnswer: 2,
+                explanation: "The 'pass' statement is a null operation. It serves as a placeholder when a statement is required syntactically, but no code needs to be executed."
+            },
+            {
+                question: "Which statement is used to skip the rest of the code inside a loop for the current iteration only?",
+                code: null,
+                options: ["break", "stop", "exit", "continue", "pass"],
+                correctAnswer: 3,
+                explanation: "The 'continue' statement stops the current iteration of the loop and continues with the next iteration. 'break' would exit the loop entirely."
+            },
+            {
+                question: "What is the result of abs(-5.5)?",
+                code: null,
+                options: ["-5", "5", "5.5", "-5.5", "6"],
+                correctAnswer: 2,
+                explanation: "The abs() function returns the absolute value of a number, which is its distance from zero without regard to direction."
+            },
+            {
+                question: "What is the result of round(3.14159, 2)?",
+                code: null,
+                options: ["3.14159", "3", "3.1", "3.14", "3.15"],
+                correctAnswer: 3,
+                explanation: "The round(number, digits) function rounds a number to a specified number of decimal places. 3.14159 rounded to 2 decimal places is 3.14."
+            },
+            {
+                question: "What is the output of sum([1, 2, 3, 4])?",
+                code: null,
+                options: ["10", "4", "1", "24", "Error"],
+                correctAnswer: 0,
+                explanation: "The sum() function takes an iterable (like a list) and adds its items together. 1+2+3+4 = 10."
+            },
+            {
+                question: "What is the type of the literal True?",
+                code: null,
+                options: ["int", "string", "bool", "complex", "float"],
+                correctAnswer: 2,
+                explanation: "True and False are boolean literals, representing truth values. They belong to the 'bool' class."
+            },
+            {
+                question: "Which of the following is an INVALID variable name in Python?",
+                code: null,
+                options: ["my_var", "var123", "1st_var", "_var", "myVar"],
+                correctAnswer: 2,
+                explanation: "Variable names in Python must start with a letter or an underscore. They cannot start with a number."
+            },
+            {
+                question: "What happens when you execute x = y = z = 5?",
+                code: null,
+                options: ["Syntax error", "x is 5, y is None, z is None", "x, y, and z are all assigned 5", "Creates a tuple", "Only z gets 5"],
+                correctAnswer: 2,
+                explanation: "Python allows chained assignment. This single line correctly assigns the integer 5 to variables x, y, and z."
+            },
+            {
+                question: "How do you delete the first item from a list called my_list?",
+                code: null,
+                options: ["delete my_list[0]", "del my_list[0]", "remove my_list[0]", "my_list.delete(0)", "my_list.pop(first)"],
+                correctAnswer: 1,
+                explanation: "The 'del' statement removes an item at a specific index. del my_list[0] will delete the item at index 0."
+            },
+            {
+                question: "How do you import a module named 'math' in Python?",
+                code: null,
+                options: ["include math", "require math", "import math", "using math", "load math"],
+                correctAnswer: 2,
+                explanation: "The 'import' keyword is used to bring modules (libraries of code) into your current Python script."
+            },
+            {
+                question: "If you import the math module, how do you access the value of pi?",
+                code: null,
+                options: ["pi", "math.pi", "math.get_pi()", "math->pi", "math::pi"],
+                correctAnswer: 1,
+                explanation: "You access variables and functions inside a module using dot notation: module_name.variable_name."
+            },
+            {
+                question: "What does the replace() method do to a string?",
+                code: null,
+                options: ["Removes a character entirely", "Changes the string in place", "Replaces a substring with another substring", "Changes casing", "Sorts the string"],
+                correctAnswer: 2,
+                explanation: "string.replace(old, new) returns a copy of the string where all occurrences of a substring 'old' are replaced by 'new'."
+            },
+            {
+                question: "How do you find out how many times the number 5 appears in a list named my_list?",
+                code: null,
+                options: ["my_list.find(5)", "my_list.count(5)", "len(my_list, 5)", "my_list.length(5)", "my_list.search(5)"],
+                correctAnswer: 1,
+                explanation: "The count() method returns the number of times a specified element appears in the list."
+            },
+            {
+                question: "What does dict.keys() return?",
+                code: null,
+                options: ["A list of values", "The number of items", "A view object of the dictionary's keys", "The first key", "Error"],
+                correctAnswer: 2,
+                explanation: "The keys() method returns a view object that displays a list of all the keys in the dictionary."
+            },
+            {
+                question: "What is the standard file extension for a Python source code file?",
+                code: null,
+                options: [".python", ".pyc", ".pt", ".py", ".p"],
+                correctAnswer: 3,
+                explanation: "Python scripts are saved as plain text files with the '.py' extension."
+            }
+        ];
+
+        // State variables
+        let quizStarted = false;
+        let currentQuestionIndex = 0;
+        let selectedAnswer = null;
+        let isAnswerSubmitted = false;
+        let score = 0;
+        let quizFinished = false;
+
+        // Initialize icons on first load
+        lucide.createIcons();
+
+        function startQuiz() {
+            quizStarted = true;
+            renderApp();
+        }
+
+        function handleAnswerSelect(index) {
+            if (!isAnswerSubmitted) {
+                selectedAnswer = index;
+                isAnswerSubmitted = true;
+                
+                const currentQuestion = quizData[currentQuestionIndex];
+                if (index === currentQuestion.correctAnswer) {
+                    score++;
+                }
+                
+                renderApp();
+            }
+        }
+
+        function handleNextQuestion() {
+            if (currentQuestionIndex < quizData.length - 1) {
+                currentQuestionIndex++;
+                selectedAnswer = null;
+                isAnswerSubmitted = false;
+            } else {
+                quizFinished = true;
+            }
+            renderApp();
+        }
+
+        function resetQuiz() {
+            quizStarted = false;
+            currentQuestionIndex = 0;
+            selectedAnswer = null;
+            isAnswerSubmitted = false;
+            score = 0;
+            quizFinished = false;
+            renderApp();
+        }
+
+        function getOptionStyle(index, currentQuestion) {
+            if (!isAnswerSubmitted) {
+                return 'bg-white border-gray-200 hover:border-blue-400 hover:bg-blue-50 cursor-pointer';
+            }
+
+            if (index === currentQuestion.correctAnswer) {
+                return 'bg-green-100 border-green-500 text-green-800 font-medium cursor-default';
+            }
+
+            if (selectedAnswer === index && index !== currentQuestion.correctAnswer) {
+                return 'bg-red-100 border-red-500 text-red-800 cursor-default';
+            }
+
+            return 'bg-gray-50 border-gray-200 opacity-50 cursor-default';
+        }
+
+        function renderApp() {
+            const introScreen = document.getElementById('intro-screen');
+            const quizScreen = document.getElementById('quiz-screen');
+            const resultScreen = document.getElementById('result-screen');
+
+            // Routing logic based on state
+            if (!quizStarted) {
+                introScreen.classList.remove('hidden');
+                quizScreen.classList.add('hidden');
+                resultScreen.classList.add('hidden');
+            } else if (quizFinished) {
+                introScreen.classList.add('hidden');
+                quizScreen.classList.add('hidden');
+                resultScreen.classList.remove('hidden');
+                renderResultScreen();
+            } else {
+                introScreen.classList.add('hidden');
+                quizScreen.classList.remove('hidden');
+                resultScreen.classList.add('hidden');
+                renderQuizScreen();
+            }
+            
+            // Re-initialize Lucide icons for any dynamically added HTML
+            lucide.createIcons();
+        }
+
+        function renderQuizScreen() {
+            const currentQuestion = quizData[currentQuestionIndex];
+
+            // Update Header & Progress
+            document.getElementById('score-display').textContent = score;
+            document.getElementById('current-question-num').innerHTML = `${currentQuestionIndex + 1} <span class="text-slate-400 font-medium text-sm">/ ${quizData.length}</span>`;
+            document.getElementById('progress-bar').style.width = `${(currentQuestionIndex / quizData.length) * 100}%`;
+
+            // Update Question and Code Block
+            document.getElementById('question-text').textContent = currentQuestion.question;
+            
+            const codeContainer = document.getElementById('code-container');
+            if (currentQuestion.code) {
+                codeContainer.classList.remove('hidden');
+                document.getElementById('code-block').textContent = currentQuestion.code;
+            } else {
+                codeContainer.classList.add('hidden');
+            }
+
+            // Render Options
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = ''; // Clear previous
+            
+            currentQuestion.options.forEach((option, index) => {
+                const btn = document.createElement('button');
+                const baseStyles = "w-full text-left p-4 rounded-xl border-2 transition-all duration-200 flex items-center justify-between outline-none focus:ring-2 focus:ring-blue-300";
+                const dynamicStyles = getOptionStyle(index, currentQuestion);
+                
+                btn.className = `${baseStyles} ${dynamicStyles}`;
+                btn.disabled = isAnswerSubmitted;
+                btn.onclick = () => handleAnswerSelect(index);
+
+                let innerHtml = `<span class="font-medium">${option}</span>`;
+                
+                if (isAnswerSubmitted && index === currentQuestion.correctAnswer) {
+                    innerHtml += `<i data-lucide="check-circle-2" class="text-green-600 shrink-0"></i>`;
+                } else if (isAnswerSubmitted && selectedAnswer === index && index !== currentQuestion.correctAnswer) {
+                    innerHtml += `<i data-lucide="x-circle" class="text-red-500 shrink-0"></i>`;
+                }
+
+                btn.innerHTML = innerHtml;
+                optionsContainer.appendChild(btn);
+            });
+
+            // Render Explanation
+            const explanationContainer = document.getElementById('explanation-container');
+            if (isAnswerSubmitted) {
+                explanationContainer.classList.remove('hidden');
+                
+                const isCorrect = selectedAnswer === currentQuestion.correctAnswer;
+                explanationContainer.className = `p-6 border-t ${isCorrect ? 'bg-green-50 border-green-100' : 'bg-red-50 border-red-100'}`;
+                
+                document.getElementById('expl-icon').innerHTML = isCorrect 
+                    ? `<i data-lucide="check-circle-2" class="text-green-600 lucide-lg"></i>` 
+                    : `<i data-lucide="x-circle" class="text-red-600 lucide-lg"></i>`;
+                
+                document.getElementById('expl-title').textContent = isCorrect ? "Correct!" : "Incorrect";
+                document.getElementById('expl-title').className = `font-bold mb-1 ${isCorrect ? 'text-green-800' : 'text-red-800'}`;
+                document.getElementById('expl-text').textContent = currentQuestion.explanation;
+            } else {
+                explanationContainer.classList.add('hidden');
+            }
+
+            // Render Next Button
+            const nextBtnContainer = document.getElementById('next-btn-container');
+            if (isAnswerSubmitted) {
+                const isLast = currentQuestionIndex === quizData.length - 1;
+                nextBtnContainer.innerHTML = `
+                    <button onclick="handleNextQuestion()" class="py-3 px-8 rounded-xl font-bold bg-slate-800 hover:bg-slate-900 text-white shadow-md hover:shadow-lg flex items-center gap-2 transition-all animate-fade-in-slide">
+                        ${isLast ? 'Finish Quiz' : 'Next Question'}
+                        <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                    </button>
+                `;
+            } else {
+                nextBtnContainer.innerHTML = '';
+            }
+        }
+
+        function renderResultScreen() {
+            const percentage = Math.round((score / quizData.length) * 100);
+            let feedback = "";
+            
+            if (percentage >= 90) feedback = "Excellent! You are definitely ready for the exam.";
+            else if (percentage >= 70) feedback = "Great job! Just review a few concepts and you'll do great.";
+            else if (percentage >= 50) feedback = "Good effort, but you should probably review the study materials again.";
+            else feedback = "Keep studying! Review the explanations in this quiz to understand where you went wrong.";
+
+            const isSuccess = percentage >= 70;
+            
+            document.getElementById('result-award-icon').innerHTML = `
+                <i data-lucide="award" class="mx-auto mb-4 lucide-xl ${isSuccess ? 'text-green-500' : 'text-blue-500'}"></i>
+            `;
+            
+            document.getElementById('result-score-text').textContent = `${score} / ${quizData.length}`;
+            document.getElementById('result-percentage').textContent = `Score: ${percentage}%`;
+            document.getElementById('result-feedback').textContent = feedback;
+        }
+
+    </script>
+</body>
+</html>
